@@ -27,6 +27,12 @@ test-channel:
 test-poller:
 	$(CXX) $(CXXFLAGS) tests/test_poller.cpp -o /tmp/tpl && /tmp/tpl
 
+learn-10:
+	$(CXX) $(CXXFLAGS) learn/10_crash_demo.cpp -o /tmp/crashdemo
+
+learn-11:
+	$(CXX) $(CXXFLAGS) -pthread learn/11_syscalls.cpp -o /tmp/sysdemo
+
 learn-6:
 	$(CXX) $(CXXFLAGS) learn/06_epoll_echo.cpp -o /tmp/e6 && /tmp/e6
 
@@ -57,4 +63,4 @@ test:
 clean:
 	rm -rf $(BIN) build
 
-.PHONY: all run run-frames test test-mini test-pool test-poller test-channel test-buffer test-codec bench-pool bench-frames learn-6 clean
+.PHONY: all run run-frames test test-mini test-pool test-poller test-channel test-buffer test-codec bench-pool bench-frames learn-6 learn-10 learn-11 clean
