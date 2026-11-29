@@ -33,6 +33,18 @@ learn-6:
 test-mini:
 	$(CXX) $(CXXFLAGS) learn/test_mini_unique_ptr.cpp -o /tmp/tm && /tmp/tm
 
+CLIENTS ?= 4
+FRAMES ?= 20000
+PORT ?= 9999
+
+bench-frames: $(BIN)
+	$(CXX) $(CXXFLAGS) -pthread tools/gen_frames.cpp src/frame_codec.cpp -o /tmp/genf
+	@./$(BIN) > /tmp/srv.log 2>&1 & echo $$! > /tmp/srv.pid; \
+	 sleep 0.5; \
+	 /tmp/genf $(CLIENTS) $(FRAMES) $(PORT); \
+	 kill $$(cat /tmp/srv.pid) 2>/dev/null; \
+	 echo "--- 服务端日志尾部 ---"; tail -3 /tmp/srv.log
+
 bench-pool:
 	$(CXX) $(CXXFLAGS) -pthread tools/bench_pool.cpp -o /tmp/bp && /tmp/bp
 
@@ -45,4 +57,4 @@ test:
 clean:
 	rm -rf $(BIN) build
 
-.PHONY: all run run-frames test test-mini test-pool test-poller test-channel test-buffer test-codec bench-pool learn-6 clean
+.PHONY: all run run-frames test test-mini test-pool test-poller test-channel test-buffer test-codec bench-pool bench-frames learn-6 clean
