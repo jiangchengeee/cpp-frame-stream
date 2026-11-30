@@ -3,7 +3,8 @@
 FROM ubuntu:24.04
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential cmake gdb git vim strace \
+        build-essential cmake gdb git vim strace curl \
+        python3 python3-pip python3-numpy \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work
