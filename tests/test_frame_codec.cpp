@@ -86,6 +86,22 @@ int main() {
     }
     std::puts("  ✓ 通过");
 
+    std::puts("[测试 7] 长度头超过上限 → 标记协议错误，不返回任何帧");
+    {
+        // 手工构造一个长度头 = 1 GB 的"恶意帧"
+        std::uint32_t huge = 1024u * 1024u * 1024u;
+        char hdr[4] = {(char)((huge >> 24) & 0xFF), (char)((huge >> 16) & 0xFF),
+                       (char)((huge >> 8) & 0xFF), (char)(huge & 0xFF)};
+        Buffer b;
+        b.append(hdr, 4);
+        bool bad = false;
+        auto frames = decode_frames(b, &bad);
+        CHECK(bad == true);          // 必须被标记为协议错误
+        CHECK(frames.empty());       // 不能返回任何帧
+        CHECK(b.readable() == 4);    // 数据不动，等调用方断开连接
+    }
+    std::puts("  ✓ 通过");
+
     std::puts("\n全部测试通过 ✅");
     return 0;
 }

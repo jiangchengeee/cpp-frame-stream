@@ -25,7 +25,7 @@
 //   - 一条帧都没有时返回什么？
 // ============================================================
 
-std::vector<std::string> decode_frames(Buffer& buf) {
+std::vector<std::string> decode_frames(Buffer& buf, bool* protocol_error) {
     // (void)buf;
     // // TODO: 实现
     // return {};
@@ -35,6 +35,13 @@ std::vector<std::string> decode_frames(Buffer& buf) {
         std::uint32_t len;
         std::memcpy(&len,buf.peek(),4);//1.取出长度头
         len=ntohl(len);//2.转本机端
+
+        // 防御：长度头异常（超过上限）→ 标记协议错误，由调用方断开连接
+        if (len > kMaxFrameSize) {
+            if (protocol_error) *protocol_error = true;
+            break;
+        }
+
         if(buf.readable()<4+len)break;
         std::string payload(buf.peek()+4,len);
         frames.push_back(std::move(payload));//3.读取拼接信息

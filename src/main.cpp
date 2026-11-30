@@ -72,6 +72,8 @@ public:
 
     std::atomic<long long> processed_{0};
     std::atomic<long long> dropped_{0};
+    std::atomic<long long> protocol_errors_{0};
+    std::atomic<long long> write_errors_{0};
 
 private:
     // ---------- 连接管理 ----------
@@ -96,7 +98,13 @@ private:
 
         ssize_t n = s.in.read_fd(fd);
         if (n > 0) {
-            auto frames = decode_frames(s.in);            // 可能 0 条、1 条或多条
+            bool bad = false;
+            auto frames = decode_frames(s.in, &bad);       // 可能 0 条、1 条或多条
+            if (bad) {                                   // 长度头异常 → 直接断开，防止内存被吃爆
+                protocol_errors_.fetch_add(1, std::memory_order_relaxed);
+                close_session(fd);
+                return;
+            }
             for (auto& f : frames) {
                 // 把「fd + payload」打包成一个任务丢给线程池
                 std::string p = std::move(f);
@@ -116,7 +124,13 @@ private:
     void handle_frame(int fd, const std::string& payload) {
         std::string result = process(payload);           // ← 业务处理（TODO 在下面）
         std::string frame = encode_frame(result);        // 处理结果重新打包成帧
-        ::write(fd, frame.data(), frame.size());         // 写回（大 EAGAIN 时忽略）
+        ssize_t n = ::write(fd, frame.data(), frame.size());
+        if (n < 0) {
+            // 发送失败（对端已关 / 发送缓冲满返回 EAGAIN）：记数即可。
+            // 注意：sessions_ 由事件循环线程独占维护，这里不直接 close 以免数据竞争；
+            // 生产做法是"每连接发送缓冲 + EPOLLOUT，由 loop 线程统一写并处理慢客户端"。
+            write_errors_.fetch_add(1, std::memory_order_relaxed);
+        }
         processed_.fetch_add(1, std::memory_order_relaxed);
     }
 
@@ -194,8 +208,9 @@ int main(int argc, char** argv) {
         while (!metrics_stop.load()) {
             std::this_thread::sleep_for(std::chrono::seconds(1));
             long long now = server.processed_.load();
-            std::printf("[metrics] 已处理=%lld (+%lld/秒)  丢弃=%lld\n",
-                        now, now - last, server.dropped_.load());
+            std::printf("[metrics] 已处理=%lld (+%lld/秒)  丢弃=%lld  协议错误=%lld  写失败=%lld\n",
+                        now, now - last, server.dropped_.load(),
+                        server.protocol_errors_.load(), server.write_errors_.load());
             std::fflush(stdout);
             last = now;
         }
