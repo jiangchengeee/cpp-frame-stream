@@ -7,3 +7,5 @@ bench
 a3
 m
 .DS_Store
+infer/*.pyc
+infer/__pycache__/
