@@ -65,7 +65,7 @@ int main() {
         int fired = 0;
         ch.set_read_cb([&] {
             char buf[64];
-            ::read(sv[0], buf, sizeof buf);
+            (void)::read(sv[0], buf, sizeof buf);
             ++fired;
             ch.disable_reading();
             loop.quit();
@@ -95,6 +95,23 @@ int main() {
         runner.quit_now();
 
         CHECK(fired == 1);
+    }
+    std::puts("  ✓ 通过");
+
+    std::puts("[测试 4] disable_writing 后不再触发 write 回调");
+    {
+        EventLoop loop;
+        Channel ch(&loop, sv[0]);
+        int fired = 0;
+        ch.set_write_cb([&] { ++fired; loop.quit(); });
+        ch.enable_writing();
+        ch.disable_writing();
+
+        LoopRunner runner(loop);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        runner.quit_now();
+
+        CHECK(fired == 0);
     }
     std::puts("  ✓ 通过");
 

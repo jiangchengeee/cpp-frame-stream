@@ -48,6 +48,14 @@ int main() {
     CHECK(p.wait(100, ready) == 0);
     std::puts("  ✓ 通过");
 
+    std::puts("[测试 5] mod 修改关注事件后仍能收到事件");
+    CHECK(p.add(sv[0], EPOLLIN, [](std::uint32_t) {}));
+    CHECK(p.mod(sv[0], EPOLLIN) == true);
+    CHECK(::write(sv[1], "z", 1) == 1);
+    CHECK(p.wait(500, ready) == 1);
+    CHECK((ready[0].second & EPOLLIN) != 0);
+    std::puts("  ✓ 通过");
+
     ::close(sv[0]);
     ::close(sv[1]);
     std::puts("\n全部测试通过 ✅");

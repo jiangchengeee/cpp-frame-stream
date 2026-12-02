@@ -4,6 +4,7 @@ build/
 *.dSYM/
 frame_stream
 bench
+core
 a3
 m
 .DS_Store

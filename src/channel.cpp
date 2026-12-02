@@ -25,7 +25,7 @@ void Channel::enable_writing() {
 
 void Channel::disable_writing() {
     // TODO 4: events_ &= ~EPOLLOUT; 然后通知 loop
-    events_&=~EPOLLIN;
+    events_&=~EPOLLOUT;
     loop_->update_channel(this);
 }
 

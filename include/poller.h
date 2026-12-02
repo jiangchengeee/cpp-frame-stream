@@ -59,9 +59,10 @@ public:
     // ---------------- TODO 3：修改关注的事件 ----------------
     // 步骤：构造 epoll_event 后调用 ::epoll_ctl(ep_, EPOLL_CTL_MOD, fd, &ev) == 0
     bool mod(int fd, std::uint32_t events) {
-        (void)fd; (void)events;
-        // TODO 3
-        return false;
+        epoll_event ev{};
+        ev.events = events;
+        ev.data.fd = fd;
+        return ::epoll_ctl(ep_, EPOLL_CTL_MOD, fd, &ev) == 0;
     }
 
     // ---------------- TODO 4：取消关注 ----------------
